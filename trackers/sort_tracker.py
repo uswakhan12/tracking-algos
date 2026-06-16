@@ -5,6 +5,8 @@ import numpy as np
 
 import config
 from trackers.sort_impl import Sort
+from utils.bbox import get_best_detection_bbox
+from utils.drawing import draw_track_box
 from utils.metrics import build_metrics
 from utils.video import create_video_writer, get_video_properties
 
@@ -48,16 +50,9 @@ def run(frozen_detections, video_path=None, output_path=None):
         for track in tracks:
             x1, y1, x2, y2, track_id = map(int, track[:5])
             unique_ids.add(track_id)
-            cv2.rectangle(frame, (x1, y1), (x2, y2), config.BOX_COLOR, config.BOX_THICKNESS)
-            cv2.putText(
-                frame,
-                f"ID: {track_id}",
-                (x1, y1 - 10),
-                config.FONT,
-                config.FONT_SCALE,
-                config.BOX_COLOR,
-                config.FONT_THICKNESS,
-            )
+            det_bbox = get_best_detection_bbox(frozen_detections, frame_idx, width, height)
+            draw_bbox = det_bbox if det_bbox is not None else [x1, y1, x2, y2]
+            draw_track_box(frame, draw_bbox, track_id)
 
         out.write(frame)
         frame_idx += 1

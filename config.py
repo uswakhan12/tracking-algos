@@ -36,8 +36,11 @@ BYTETRACK_MIN_CONSECUTIVE_FRAMES = 2    # ignore brief false-positive bursts
 BYTETRACK_MAX_BOX_AREA_RATIO = 0.35     # reject full-frame false positives
 BYTETRACK_GAP_HOLD_FRAMES = 120         # hold last bbox when detections drop out
 SINGLE_DRONE_TRACK_ID = 1
-BOX_COLOR = (0, 0, 0)
-BOX_THICKNESS = 2
+
+# Dark white box styling (BGR) — visible on green terrain and sky
+BOX_COLOR = (210, 210, 210)
+BOX_OUTLINE_COLOR = (70, 70, 70)
+BOX_THICKNESS = 3
 FONT = 0  # cv2.FONT_HERSHEY_SIMPLEX
 FONT_SCALE = 0.6
 FONT_THICKNESS = 2

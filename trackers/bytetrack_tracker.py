@@ -5,21 +5,14 @@ import numpy as np
 import supervision as sv
 
 import config
+from utils.bbox import get_best_detection_bbox, is_valid_box
+from utils.drawing import draw_track_box
 from utils.metrics import build_metrics
 from utils.video import create_video_writer, get_video_properties
 
 
 def _is_valid_drone_box(xyxy, frame_width, frame_height):
-    x1, y1, x2, y2 = xyxy
-    width = max(0.0, x2 - x1)
-    height = max(0.0, y2 - y1)
-    if width <= 1 or height <= 1:
-        return False
-
-    area = width * height
-    frame_area = frame_width * frame_height
-    ratio = area / frame_area
-    return 0.0001 <= ratio <= config.BYTETRACK_MAX_BOX_AREA_RATIO
+    return is_valid_box(xyxy, frame_width, frame_height)
 
 
 def _get_drone_detection(frozen_detections, frame_idx, frame_width, frame_height):
@@ -47,17 +40,7 @@ def _get_drone_detection(frozen_detections, frame_idx, frame_width, frame_height
 
 
 def _draw_track(frame, xyxy, track_id):
-    x1, y1, x2, y2 = map(int, xyxy)
-    cv2.rectangle(frame, (x1, y1), (x2, y2), config.BOX_COLOR, config.BOX_THICKNESS)
-    cv2.putText(
-        frame,
-        f"ID: {track_id}",
-        (x1, y1 - 10),
-        config.FONT,
-        config.FONT_SCALE,
-        config.BOX_COLOR,
-        config.FONT_THICKNESS,
-    )
+    draw_track_box(frame, xyxy, track_id)
 
 
 def run(frozen_detections, video_path=None, output_path=None):
@@ -96,11 +79,18 @@ def run(frozen_detections, video_path=None, output_path=None):
         latencies.append((end - start) * 1000)
 
         if len(tracked_dets.xyxy) > 0:
-            last_bbox = tracked_dets.xyxy[0]
+            track_bbox = tracked_dets.xyxy[0]
+            det_bbox = get_best_detection_bbox(frozen_detections, frame_idx, width, height)
+            last_bbox = det_bbox if det_bbox is not None else track_bbox
             frames_since_det = 0
             _draw_track(frame, last_bbox, config.SINGLE_DRONE_TRACK_ID)
         elif last_bbox is not None and frames_since_det < config.BYTETRACK_GAP_HOLD_FRAMES:
-            frames_since_det += 1
+            det_bbox = get_best_detection_bbox(frozen_detections, frame_idx, width, height)
+            if det_bbox is not None:
+                last_bbox = det_bbox
+                frames_since_det = 0
+            else:
+                frames_since_det += 1
             _draw_track(frame, last_bbox, config.SINGLE_DRONE_TRACK_ID)
         else:
             frames_since_det += 1
