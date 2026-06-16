@@ -1,0 +1,24 @@
+# Environment
+.env
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+
+# Heavy assets (keep out of git — configure paths in .env)
+best.pt
+*.pt
+test_drone.mp4
+*.mp4
+*.avi
+*.mov
+
+# Generated outputs
+output/
+
+# OS / IDE
+.DS_Store
+.idea/
+.vscode/
